@@ -1,0 +1,23 @@
+# Local environments and caches
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+
+# Downloaded or generated data and model artifacts
+artifacts/
+data/
+doc/
+models/
+checkpoints/
+*.safetensors
+*.bin
+
+# Local credentials and editor state
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
