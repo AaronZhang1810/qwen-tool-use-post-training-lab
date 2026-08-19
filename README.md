@@ -2,22 +2,22 @@
 
 A compact, laptop-runnable experiment that adapts the Apache-2.0 [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) checkpoint to the Apache-2.0 [`Team-ACE/ToolACE`](https://huggingface.co/datasets/Team-ACE/ToolACE) function-calling format. One Python script downloads pinned upstream snapshots, constructs a conversation-disjoint development split, evaluates the base model, performs LoRA supervised fine-tuning, evaluates the adapted model on the same held-out targets, and saves a reusable adapter.
 
-This is a smoke-scale post-training study, not a production agent or an official BFCL result. It learns to emit ToolACE-style call text; it does not execute tools.
+This is an expanded smoke-scale post-training study, not a production agent or an official BFCL result. It learns to emit ToolACE-style call text; it does not execute tools.
 
 ## Reference result
 
-The checked [report](REPORT.md) records one 64-target training run and a balanced 16-target held-out development evaluation on Apple MPS.
+The checked [report](REPORT.md) records one 256-target training run and a balanced 64-target held-out development evaluation on Apple MPS.
 
 | Metric | Base Qwen | LoRA SFT |
 |---|---:|---:|
-| Call/no-call accuracy | 68.8% | 87.5% |
-| Tool-call recall | 50.0% | 100.0% |
-| Tool-call precision | 80.0% | 80.0% |
-| Exact tool names on call targets | 50.0% | 87.5% |
-| Whitespace-normalized exact calls | 37.5% | 62.5% |
-| Non-call accuracy | 87.5% | 75.0% |
+| Call/no-call accuracy | 62.5% | 73.4% |
+| Tool-call recall | 43.8% | 90.6% |
+| Tool-call precision | 70.0% | 67.4% |
+| Exact tool names on call targets | 31.3% | 68.8% |
+| Whitespace-normalized exact calls | 25.0% | 43.8% |
+| Non-call accuracy | 81.3% | 56.3% |
 
-These are descriptive results from only 16 selected ToolACE targets. One target moves a rate by 6.25 percentage points, the evaluation distribution is deliberately balanced, and no uncertainty interval or independent benchmark is reported. The increase in call recall came with more false calls.
+These remain descriptive results from selected ToolACE targets. One target moves the overall 64-target rate by 1.5625 percentage points and a 32-target class-specific rate by 3.125 points. The evaluation distribution is deliberately balanced, and no repeated-seed interval or independent benchmark is reported. The increase in call recall came with substantially more false calls: predicted calls rose from 20 to 43, while precision fell from 70.0% to 67.4%.
 
 ## What the script does
 
@@ -41,7 +41,7 @@ REPORT.md         reference configuration, results, and limitations
 LICENSE           license for this repository's original code and documentation
 ```
 
-## Reproduce the smoke run
+## Reproduce the reference run
 
 The reference environment used Python 3.12.5 on Apple silicon. The script also supports CPU and CUDA, but accelerator kernels and floating-point reductions can produce small cross-platform differences.
 
@@ -59,10 +59,10 @@ python run_tool_sft.py --accept-downloads
 
 The final command downloads approximately one gigabyte of model files plus the roughly 37 MB dataset. `--accept-downloads` records the operator's acknowledgement; it does not replace the upstream license terms.
 
-The default configuration is intentionally small:
+The default configuration is intentionally laptop-runnable:
 
 ```text
-64 training targets        16 held-out targets
+256 training targets       64 held-out targets
 1 epoch                    batch size 1
 gradient accumulation 4    learning rate 2e-4
 maximum sequence 1024      generation budget 256
@@ -142,7 +142,7 @@ A desired serialization is `[get_weather(city="Boston", date="tomorrow")]`. The 
 
 ## Limitations
 
-- The selected training set has 64 targets and the evaluation has 16; the reported changes have high sampling noise.
+- The selected training set has 256 targets and the evaluation has 64. This reduces rate granularity relative to the earlier 64/16 run but remains too small for a stable generalization claim.
 - Both splits come from ToolACE. Conversation overlap is prevented, but this is not schema-disjoint, source-independent, or confirmatory evaluation.
 - The 50/50 call/non-call evaluation balance is diagnostic and does not estimate performance at a real deployment prevalence.
 - ToolACE contains alternate call renderings that the strict Python-like parser excludes. This creates format-selection bias.

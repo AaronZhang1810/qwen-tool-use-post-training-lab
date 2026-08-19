@@ -14,6 +14,8 @@ where (P_i) is every message available before the selected assistant turn after 
 
 Complete conversation content is hashed before splitting. All targets from the same conversation are assigned to the same side, so earlier or later turns from one conversation cannot cross the training/evaluation boundary. Tool-result turns are represented in this experiment as user text prefixed by `[TOOL RESULT]`.
 
+The checked reference configuration selects 256 training targets from 240 conversations and 64 held-out development targets from 56 different conversations. Each partition is balanced equally between strict tool calls and ordinary or clarification responses, and the conversation overlap is zero. This forced 50/50 balance is a diagnostic design choice rather than an estimate of deployment prevalence.
+
 ## 2. Prompt and target tokenization
 
 Let the tokenizer map the templated prompt to
@@ -152,7 +154,7 @@ $$
 
 This is teacher forcing: when predicting (y_{i,t}), the model receives the correct preceding target tokens (y_{i,<t}), while the causal mask prevents access to (y_{i,t}) and future tokens. Hugging Face performs the one-position causal shift internally.
 
-With the default batch size of one, each microbatch loss is exactly the mean over one observation's unmasked target tokens. Four microbatch losses are divided by the actual accumulation-group size and backpropagated before an optimizer update, so the default update uses the mean gradient of four observation losses. A larger `--batch-size` first averages all unmasked target tokens within each microbatch.
+With the default batch size of one, each microbatch loss is exactly the mean over one observation's unmasked target tokens. Four microbatch losses are divided by the actual accumulation-group size and backpropagated before an optimizer update, so the default update uses the mean gradient of four observation losses. With 256 training observations and one epoch, this produces 256 microbatches and 64 optimizer updates. A larger `--batch-size` first averages all unmasked target tokens within each microbatch.
 
 ## 5. LoRA parameterization
 

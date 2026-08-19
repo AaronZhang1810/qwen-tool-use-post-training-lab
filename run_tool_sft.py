@@ -36,6 +36,8 @@ DATASET_SHA256 = "ba12c083fca7e8da48c67ad5b895e495447da7c66e39a2e19742c082e6cb53
 DATASET_MAX_BYTES = 80 * 1024 * 1024
 MODEL_LICENSE = "Apache-2.0"
 DATASET_LICENSE = "Apache-2.0"
+DEFAULT_TRAIN_SAMPLES = 256
+DEFAULT_EVAL_SAMPLES = 64
 
 
 @dataclass(frozen=True)
@@ -88,8 +90,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Run fast standard-library tests without downloading or training.",
     )
-    parser.add_argument("--train-samples", type=int, default=64)
-    parser.add_argument("--eval-samples", type=int, default=16)
+    parser.add_argument("--train-samples", type=int, default=DEFAULT_TRAIN_SAMPLES)
+    parser.add_argument("--eval-samples", type=int, default=DEFAULT_EVAL_SAMPLES)
     parser.add_argument("--max-length", type=int, default=1024)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument("--epochs", type=int, default=1)
@@ -898,6 +900,9 @@ def run_self_test() -> None:
 
     encoded = encode_target(FakeTokenizer(), [], "target", 16)
     assert encoded == ((1, 2, 3), (4, 5, 99))
+    defaults = parse_args([])
+    assert defaults.train_samples == DEFAULT_TRAIN_SAMPLES
+    assert defaults.eval_samples == DEFAULT_EVAL_SAMPLES
     print("Self-test passed: call parser, normalization, and deterministic splitting.")
 
 
